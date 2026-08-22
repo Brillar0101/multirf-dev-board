@@ -61,8 +61,13 @@ reduce near-field coupling.
   on the header). Replicated the same way.
 - K3 GDO2: no net label found; left on the header, unrouted.
 - IO4: a named spare net on the ESP32 in the original; purpose not stated.
-- E77-900M22S and EWM108-GN05 symbol pin numbers follow the Ebyte module pinout;
-  check against the module datasheets before fab.
+- RESOLVED: E77-900M22S (30-pin STM32WLE stamp) and EWM108-GN05 (18-pin) pin
+  numbers were extracted from the official ElektorLabs schematic symbols. The
+  E77 net map there confirms PA2 = LORA_TX, PA3 = LORA_RX, PA0 = LORA_BOOT,
+  PB3-PB5 = status LEDs, pin 14 = ANT, pin 28 = VDD, with NRST/SWDIO/SWCLK
+  available for debug. A few pin names in that source carry import quirks
+  (e.g. PB8 printed as PBS); normalized here.
+- TCR15AG33 SOT package pin order still unverified against the Toshiba datasheet.
 - K5 PROG pins 5-6 (3V3/GND assumed alongside IO0/EN/UART0), and J1 vs J2 OLED
   header duplication: confirm orientation against the original layout.
 

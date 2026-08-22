@@ -64,12 +64,20 @@ def boxsym(libid, name, pinlist, w=10.16):
 # custom module symbols (pin numbers CONFIRM vs Ebyte/Toshiba datasheets)
 LDO = boxsym("MultiRF:TCR15AG33", "TCR15AG33",
              [("1","VIN"),("2","GND"),("3","CONTROL"),("4","VBIAS"),("5","SENSE"),("6","VOUT")])
+# faithful 30-pin pinout, extracted from the official ElektorLabs schematic
 E77 = boxsym("MultiRF:E77-900M22S", "E77-900M22S",
-             [("1","GND"),("2","RX"),("3","TX"),("4","BOOT"),("5","ANT"),
-              ("6","PB3"),("7","PB4"),("8","PB5"),("9","VCC"),("10","GND2")], w=14)
+             [("1","PB3"),("2","PB4"),("3","PB5"),("4","PB6"),("5","PB7"),
+              ("6","PB8"),("7","PA0"),("8","PA1"),("9","PA2"),("10","PA3"),
+              ("11","PA4"),("12","PA5"),("13","GND"),("14","ANT"),("15","GND"),
+              ("16","PA8"),("17","NRST"),("18","PA9"),("19","PA11"),("20","PA12"),
+              ("21","PA10"),("22","PB12"),("23","PB2"),("24","PB0"),("25","PA15"),
+              ("26","PC13"),("27","GND"),("28","VDD"),("29","SWDIO"),("30","SWCLK")], w=16)
+# faithful 18-pin pinout, extracted from the official ElektorLabs GPS sheet
 GPS = boxsym("MultiRF:EWM108-GN05", "EWM108-GN05",
-             [("1","GND"),("2","TXD"),("3","RXD"),("4","1PPS"),("5","V_BCKP"),
-              ("6","VDD"),("7","RF_IN"),("8","ANT_BIAS"),("9","GND2")], w=14)
+             [("1","GND"),("2","TXD"),("3","RXD"),("4","1PPS"),("5","NC"),
+              ("6","V_BCKP"),("7","NC"),("8","VDD"),("9","PRRSTX"),
+              ("10","GND"),("11","RF_IN"),("12","GND"),("13","NC"),
+              ("14","ANT_BIAS"),("15","NC"),("16","NC"),("17","NC"),("18","PPTRG")], w=16)
 
 LIBS = {
     "RF_Module:ESP32-S3-WROOM-1": ("RF_Module", "ESP32-S3-WROOM-1"),
@@ -225,15 +233,16 @@ note("K3 GDO2 on header only (CONFIRM)", 230, 87)
 
 # ------------------------------------------------------- LoRa module
 m1 = place("MultiRF:E77-900M22S", "MOD1", "E77-900M22S", 250, 120)
-power("GND", *m1["1"]); power("GND", *m1["10"]); power("+3V3", *m1["9"])
-glabel("LORA_TX", *m1["2"], 180)   # ESP TX -> module RX
-glabel("LORA_RX", *m1["3"], 180)   # module TX -> ESP RX
-glabel("LORA_BOOT", *m1["4"], 180)
-ant1 = place("Device:Antenna", "ANT1", "868MHz", 275, 112)
-wire(m1["5"], (m1["5"][0] + 4, m1["5"][1]))
-glabel("LORA_ANT", m1["5"][0] + 4, m1["5"][1], 0); glabel("LORA_ANT", *ant1["1"], 270)
-for pn, rref, lref, x in (("6", "R7", "LED2", 226), ("7", "R9", "LED4", 234), ("8", "R12", "LED5", 242)):
-    glabel(f"PB{int(pn)-3}", *m1[pn], 0)
+for g in ("13", "15", "27"): power("GND", *m1[g])
+power("+3V3", *m1["28"])
+glabel("LORA_TX", *m1["9"], 180)    # module PA2 TX net (official map)
+glabel("LORA_RX", *m1["10"], 180)   # module PA3 RX net
+glabel("LORA_BOOT", *m1["7"], 180)  # PA0
+glabel("SWDIO", *m1["29"], 0); glabel("SWCLK", *m1["30"], 0); glabel("NRST", *m1["17"], 0)
+ant1 = place("Device:Antenna", "ANT1", "868MHz", 280, 104)
+glabel("LORA_ANT", *m1["14"], 0); glabel("LORA_ANT", *ant1["1"], 270)
+for pn, rref, lref, x in (("1", "R7", "LED2", 226), ("2", "R9", "LED4", 234), ("3", "R12", "LED5", 242)):
+    glabel(f"PB{2+int(pn)}", *m1[pn], 180)
     r = place("Device:R", rref, "1k", x, 145)
     glabel(f"PB{int(pn)-3}", *r["1"], 90)
     place("Device:LED", lref, "red", x, 154, rot=90)
@@ -243,16 +252,18 @@ note("LoRa TX/RX/JOIN status LEDs on PB3-PB5 (article p. 7)", 220, 162)
 
 # ------------------------------------------------------- GPS
 m3 = place("MultiRF:EWM108-GN05", "MOD3", "EWM108-GN05", 250, 195)
-power("GND", *m3["1"]); power("GND", *m3["9"]); power("+3V3", *m3["6"])
+for g in ("1", "10", "12"): power("GND", *m3[g])
+power("+3V3", *m3["8"])
 glabel("GPS_TXD", *m3["2"], 180)
 glabel("GPS_RXD", *m3["3"], 180)
 glabel("1PPS", *m3["4"], 180)
-glabel("VBCKP", *m3["5"], 180)
+glabel("VBCKP", *m3["6"], 180)
+glabel("PRRSTX", *m3["9"], 180)
 d3 = place("Device:D_Schottky", "D3", "PMEG2010ER", 218, 178)
 power("+3V3", *d3["2"]); glabel("VBCKP", *d3["1"], 0)
 c12 = place("Device:C", "C12", "0.22F", 224, 186)
 glabel("VBCKP", *c12["1"], 90); power("GND", *c12["2"])
-glabel("RFIN", *m3["7"], 0); glabel("ANTB", *m3["8"], 0)
+glabel("RFIN", *m3["11"], 0); glabel("ANTB", *m3["14"], 0)
 l1 = place("Device:L", "L1", "82n", 284, 192, rot=90)
 la, lb = sorted([l1["1"], l1["2"]], key=lambda t: t[0])
 glabel("ANTB", *la, 180); glabel("GPSANT", *lb, 0)
